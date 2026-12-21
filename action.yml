@@ -82,7 +82,7 @@ runs:
       run: |
         # Pin to a specific commit SHA to prevent supply-chain substitution.
         # Update this SHA when intentionally pulling in new soundcheck changes.
-        SOUNDCHECK_SHA="ec7f101451f3ab6b5be6940d4a41a1c04738d3bf"
+        SOUNDCHECK_SHA="05ce242a69857dcd408ff8b198b4292f8c601cf5"
         git clone --filter=blob:none https://github.com/thejefflarson/soundcheck /tmp/soundcheck
         git -C /tmp/soundcheck checkout "$SOUNDCHECK_SHA"
         # Verify the critical Python script's digest after checkout to detect
