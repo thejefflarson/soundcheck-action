@@ -44,7 +44,7 @@ outputs:
     description: Total findings returned by the reviewer
     value: ${{ steps.review.outputs.findings-count }}
   exit-code:
-    description: Exit code from the reviewer CLI (0 clean, 1 Critical/High findings, 2 infrastructure error)
+    description: "Review result: 0 clean, 1 Critical/High findings, 2 the review did not complete (reviewer crash, timeout or error)"
     value: ${{ steps.review.outputs.exit-code }}
 
 runs:
@@ -197,7 +197,14 @@ runs:
 
         python /tmp/soundcheck/scripts/security-review-action.py "${ARGS[@]}"
         CLI_EXIT=$?
-        echo "exit-code=$CLI_EXIT" >> "$GITHUB_OUTPUT"
+        # The reviewer exits 1 on a crash as well as on findings; the audit record tells
+        # them apart (0 clean, 1 findings, 2 the review did not complete).
+        EXIT_CODE=$(python "$GITHUB_ACTION_PATH/scripts/map_exit_code.py" "$CLI_EXIT" /tmp/soundcheck-audit.json)
+        if ! [[ "$EXIT_CODE" =~ ^[012]$ ]]; then EXIT_CODE=2; fi
+        if [ "$EXIT_CODE" = 2 ]; then
+          echo "::warning::Soundcheck review did not complete (reviewer exit $CLI_EXIT)"
+        fi
+        echo "exit-code=$EXIT_CODE" >> "$GITHUB_OUTPUT"
 
         if [ -f /tmp/soundcheck-audit.json ]; then
           # jq is preinstalled on ubuntu-latest runners
@@ -401,8 +408,13 @@ runs:
 
     - name: Upload audit record
       if: always()
+      # A full artifact quota must not fail the review.
+      continue-on-error: true
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
       with:
         name: soundcheck-audit
         path: /tmp/soundcheck-audit.json
         if-no-files-found: ignore
+        # Every PR run uploads one; a short retention keeps the repository under its
+        # artifact quota.
+        retention-days: 3

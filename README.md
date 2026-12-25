@@ -78,7 +78,7 @@ check if you want the review to gate merges.
 |---|---|
 | `pr-url` | PR URL if one was opened/updated. Empty on diff-only runs. |
 | `findings-count` | Total findings returned by the reviewer |
-| `exit-code` | Reviewer exit code — `0` clean, `1` Critical/High findings, `2` infrastructure error |
+| `exit-code` | Review result — `0` clean, `1` Critical/High findings, `2` the review did not complete (reviewer crash, timeout or error; never reported as a finding) |
 
 ## Non-Anthropic providers (Bedrock, Vertex)
 
